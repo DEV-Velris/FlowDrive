@@ -14,7 +14,7 @@ Mod pour **Farming Simulator 25** : un comportement réaliste des boîtes à var
 | Machines | Fonctions |
 |---|---|
 | Tracteurs (CVT) | Rampes d'accélération (Auto ou 1 à 4) ; régime éco ; limite de charge ; gammes champ et route ; frein moteur adapté au poids attelé ; PdF éco ; régimes mémorisés ; boost réglable |
-| Chargeuses, télescopiques, automotrices (HST) | Régime hydraulique automatique quand un vérin bouge ; gamme travail ; approche lente |
+| Chargeuses, télescopiques, automotrices (HST) | Régime hydraulique automatique quand un vérin bouge (aussi à rapports fixes) ; gamme travail ; approche lente (boîtes hydrostatiques) |
 | Moissonneuses | Gammes récolte et route (récolte automatique en battage) ; débit auto (la vitesse baisse quand le moteur sature) |
 | Boîtes à rapports fixes (powershift, semi-powershift, manuelles en automatique) | Rétrogradation sous charge ; garde à la montée (pas de va-et-vient) ; frein moteur pied levé ; gammes automatiques. Seulement quand le jeu passe lui-même les rapports : un joueur qui passe à la main n'est jamais touché |
 | Toutes | Préchauffage à la touche de démarrage par temps froid ; protection moteur froid ; écrans DashboardLive qui lisaient CVT Addon |

@@ -14,7 +14,7 @@ A mod for **Farming Simulator 25** that gives continuously variable (CVT) and hy
 | Vehicles | Features |
 |---|---|
 | Tractors (CVT) | Acceleration ramps (Auto or 1 to 4); eco engine speed; load limit; field and road ranges; engine braking adapted to the attached weight; eco PTO; engine speed memories; adjustable boost |
-| Loaders, telehandlers, self-propelled machines (HST) | Automatic hydraulic engine speed when a cylinder moves; work range; inching |
+| Loaders, telehandlers, self-propelled machines (HST) | Automatic hydraulic engine speed when a cylinder moves (also with fixed gears); work range; inching (hydrostatic boxes) |
 | Harvesters | Harvest and road ranges (harvest range automatic while threshing); automatic crop flow (speed drops when the engine is overloaded) |
 | Fixed-gear gearboxes (powershift, semi-powershift, manual boxes in automatic) | Downshift under load; upshift guard (no hunting); engine braking with the pedal released; automatic gear groups (ranges). Only when the game itself shifts: a player who shifts by hand is never touched |
 | All | Preheating on the start key in cold weather; cold engine protection; DashboardLive screens that used to read CVT Addon |

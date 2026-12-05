@@ -333,7 +333,17 @@ end
 function FlowDrive.hookRequiredMotorRpmRange(motor, superFunc, ...)
     local minRpm, maxRpm = superFunc(motor, ...)
     local state = getState(motor)
-    if state == nil or type(minRpm) ~= "number" or type(maxRpm) ~= "number" then
+    if state == nil then
+        -- 1.2.1: loader / telehandler with fixed gears: only the hydraulic engine speed
+        local vehicle = motor.vehicle
+        local gearState = vehicle ~= nil and vehicle.spec_flowDrive or nil
+        if gearState ~= nil and gearState.hydGearActive and type(gearState.extraMinRpm) == "number"
+            and type(minRpm) == "number" and type(maxRpm) == "number" then
+            minRpm = math.max(minRpm, math.min(gearState.extraMinRpm, maxRpm))
+        end
+        return minRpm, maxRpm
+    end
+    if type(minRpm) ~= "number" or type(maxRpm) ~= "number" then
         return minRpm, maxRpm
     end
     -- engine speed imposed by the PTO (already reduced in eco PTO: the spec changes motor.ptoMotorRpmRatio, 0.2.1)

@@ -42,7 +42,7 @@
         <text name="fd_opt_flow" text="Automatic crop flow (harvesters)"/>
         <text name="fd_opt_flow_tt" text="Speed drops when engine load exceeds 90 %, then rises below 75 % up to the cruise speed."/>
         <text name="fd_opt_hydraulic" text="Automatic hydraulic engine speed"/>
-        <text name="fd_opt_hydraulic_tt" text="Engine speed rises when a cylinder moves (loader, boom, tipper) or when a self-propelled machine is running."/>
+        <text name="fd_opt_hydraulic_tt" text="Engine speed rises when a cylinder moves (loader, boom, tipper), including telehandlers with fixed gears, or when a self-propelled machine is running."/>
         <text name="fd_opt_preheat" text="Automatic preheating"/>
         <text name="fd_opt_preheat_tt" text="Below 5 °C, preheating for 2 to 15 s before starting."/>
         <text name="fd_opt_cold" text="Cold engine protection"/>
@@ -89,6 +89,7 @@
 
         <!-- 1.2.0: gearboxes with fixed gears -->
         <text name="fd_gear_auto" text="Fixed-gear gearbox: automatic gears active (downshift under load)."/>
+        <text name="fd_gear_autoHyd" text="Fixed-gear gearbox: automatic gears and hydraulic engine speed active."/>
         <text name="fd_gear_manual" text="Fixed-gear gearbox: manual shifting (game setting), FlowDrive does not act."/>
         <text name="fd_gear_off" text="Fixed-gear gearbox: FlowDrive off, base game driving."/>
 

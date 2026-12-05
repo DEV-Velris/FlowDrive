@@ -42,7 +42,7 @@
         <text name="fd_opt_flow" text="Débit auto (moissonneuses)"/>
         <text name="fd_opt_flow_tt" text="La vitesse baisse si la charge moteur dépasse 90 %, puis remonte sous 75 % jusqu'à la vitesse du régulateur."/>
         <text name="fd_opt_hydraulic" text="Régime hydraulique automatique"/>
-        <text name="fd_opt_hydraulic_tt" text="Le régime monte quand un vérin bouge (chargeur, bras, benne) ou quand une automotrice est en marche."/>
+        <text name="fd_opt_hydraulic_tt" text="Le régime monte quand un vérin bouge (chargeur, bras, benne), y compris sur un télescopique à rapports fixes, ou quand une automotrice est en marche."/>
         <text name="fd_opt_preheat" text="Préchauffage automatique"/>
         <text name="fd_opt_preheat_tt" text="Sous 5 °C, préchauffage de 2 à 15 s avant de démarrer."/>
         <text name="fd_opt_cold" text="Protection moteur froid"/>
@@ -89,6 +89,7 @@
 
         <!-- 1.2.0: boîtes à rapports fixes -->
         <text name="fd_gear_auto" text="Boîte à rapports : rapports automatiques actifs (rétrogradation sous charge)."/>
+        <text name="fd_gear_autoHyd" text="Boîte à rapports : rapports automatiques et régime hydraulique actifs."/>
         <text name="fd_gear_manual" text="Boîte à rapports : passage manuel (réglage du jeu), FlowDrive n'intervient pas."/>
         <text name="fd_gear_off" text="Boîte à rapports : FlowDrive coupé, conduite du jeu de base."/>
 

@@ -198,6 +198,9 @@ function FlowDriveSpec:onLoad(savegame)
     -- 1.2.0: fixed-gear boxes (FlowDriveGears.lua): the engine's own facts, and the downshift state
     s.gearInfo = nil
     s.gearEligible = false
+    -- 1.2.1: loader / telehandler with fixed gears: hydraulic engine speed only (no CVT law)
+    s.hydGear = false
+    s.hydGearActive = false
     s.gear = {load = 0, highTime = 0, coastTime = 0, noUpUntil = 0, noUpCoast = false, groupHoldUntil = 0,
         downshifts = 0, coastShifts = 0, groupShifts = 0, upVetoes = 0, upGuards = 0, guardLogAt = 0,
         lastGear = nil, ownTarget = nil}
@@ -593,10 +596,24 @@ function FlowDriveSpec.checkEligible(vehicle)
     -- eligible for the CVT features, but FlowDriveGears can act on it (automatic downshift under load).
     s.gearInfo = FlowDriveGears.detect(motor)
     s.gearEligible = false
+    s.hydGear = false
     if motor.minForwardGearRatio == nil then
         s.reason = "pas une boite CVT"
         s.reasonKey = "fd_reason_noCvt"
         s.gearEligible = s.gearInfo.kind == "discrete" and not FlowDriveGears.isElectric(vehicle)
+        -- 1.2.1: loaders, telehandlers, forklifts with fixed gears get the hydraulic engine speed of the
+        -- "hst" profile (a real powershift telehandler has no automatic throttle, but the game has no hand
+        -- throttle and no brake inching to raise the engine speed while standing)
+        local upperCategory = category ~= nil and string.upper(category) or nil
+        if s.gearEligible and vehicle.spec_combine == nil and upperCategory ~= nil and FlowDrive.HST_CATEGORIES[upperCategory] then
+            s.hydGear = true
+            s.profile = "hst"
+            s.idleRpm = motor.minRpm
+            s.ratedRpm = motor.maxRpm
+            local hydShare = FlowDrive.PROFILES.hst.hydShare
+            s.hydRpm = (type(s.idleRpm) == "number" and type(s.ratedRpm) == "number")
+                and math.floor((s.idleRpm + (s.ratedRpm - s.idleRpm) * hydShare) / 10 + 0.5) * 10 or nil
+        end
         return
     end
     -- 0.3.0: electric motor left to the game (no diesel but an electric charge)
@@ -760,6 +777,26 @@ local function getHydraulicCommand(vehicle)
     return strongest
 end
 
+-- 0.3.0: hydraulic engine speed. A moving cylinder (or a running self-propelled machine) raises engine speed,
+-- held HYD_HOLD ms after the movement, then it falls back over HYD_FALL ms.
+-- 1.1.0: plus the command of a remote player (the server only sees the positions of its cylinders)
+-- Returns the engine speed floor, or nil when the hydraulics are at rest.
+local function updateHydFloor(vehicle, s, dt, idle)
+    s.hydCommand = FlowDrive.settings.hydraulic and math.max(getHydraulicCommand(vehicle), s.netHydraulic and 1 or 0) or 0
+    if s.hydCommand > FlowDrive.HYD_COMMAND_MIN then
+        s.hydLevel = 1
+        s.hydHold = FlowDrive.HYD_HOLD
+    elseif s.hydHold > 0 then
+        s.hydHold = s.hydHold - dt
+    else
+        s.hydLevel = math.max(0, s.hydLevel - dt / FlowDrive.HYD_FALL)
+    end
+    if s.hydLevel > 0 and s.hydRpm ~= nil then
+        return idle + (s.hydRpm - idle) * s.hydLevel
+    end
+    return nil
+end
+
 local function scan(vehicle, s)
     local wasActive = s.active
     local cvtAddon = isCvtAddonActive(vehicle)
@@ -768,6 +805,8 @@ local function scan(vehicle, s)
         print(FlowDrive.logPrefix() .. " CVT Addon actif sur " .. tostring(safeCall(vehicle, "getFullName") or "?") .. " : FlowDrive n'intervient pas")
     end
     s.active = s.enabled and s.eligible and not cvtAddon
+    -- 1.2.1: fixed-gear loader: only the hydraulic engine speed (FlowDriveSpec.updateHydGear)
+    s.hydGearActive = s.enabled and s.hydGear == true and not s.eligible
     if s.active ~= wasActive then
         s.rpmCap = nil
         s.droopTimer = 0
@@ -1194,6 +1233,46 @@ end
 -- Driving law
 ------------------------------------------------------------------------------------------
 
+-- 1.2.1: loader / telehandler / forklift with fixed gears. Only the hydraulic engine speed: the floor goes
+-- through getRequiredMotorRpmRange (FlowDriveMain), and through lastPtoRpm like the CVT code does when the
+-- gearbox is in neutral (VehicleMotor:update reports max(wheel rpm, lastPtoRpm, minRpm)).
+function FlowDriveSpec.updateHydGear(vehicle, s, motor, dt)
+    local idle = s.idleRpm or motor.minRpm
+    local rated = s.ratedRpm or motor.maxRpm
+    local motorOn = vehicle.getIsMotorStarted == nil or vehicle:getIsMotorStarted()
+    if not motorOn or type(idle) ~= "number" or type(rated) ~= "number" then
+        s.hydLevel = 0
+        s.hydHold = 0
+        s.extraMinRpm = nil
+        s.hydWasOn = false
+        s.mode = "moteur arrete"
+        return
+    end
+    local floor = updateHydFloor(vehicle, s, dt, idle)
+    -- a cold engine is not raised above the cold cap (same rule as the CVT law)
+    if floor ~= nil and s.coldCap ~= nil then
+        floor = math.min(floor, s.coldCap)
+    end
+    s.extraMinRpm = floor
+    if floor ~= nil and floor > idle + 50 and type(motor.lastPtoRpm) == "number" and motor.lastPtoRpm < floor then
+        motor.lastPtoRpm = math.min(floor, rated)
+    end
+    s.mode = floor ~= nil and "hydraulique (rapports fixes)" or "repos (rapports fixes)"
+    -- measurement (debug key): start and end of each hydraulic raise, and the engine speed every second while it lasts
+    if s.debug then
+        local on = floor ~= nil
+        s.hydLogTimer = (s.hydLogTimer or 0) - dt
+        if on ~= (s.hydWasOn == true) or (on and s.hydLogTimer <= 0) then
+            s.hydLogTimer = 1000
+            print(string.format("%s hydraulique : %s | %s | commande %.2f plancher %.0f regime %.0f (ralenti %.0f nominal %.0f) vitesse %.1f km/h rapport %s gamme %s",
+                FlowDrive.logPrefix(), tostring(safeCall(vehicle, "getFullName") or "?"), on and "ACTIF" or "repos",
+                s.hydCommand or 0, floor or 0, safeCall(motor, "getLastModulatedMotorRpm") or motor.lastMotorRpm or 0, idle, rated,
+                safeCall(vehicle, "getLastSpeed") or 0, tostring(motor.gear), tostring(motor.activeGearGroupIndex)))
+        end
+        s.hydWasOn = on
+    end
+end
+
 function FlowDriveSpec:onUpdate(dt, isActiveForInput, isActiveForInputIgnoreSelection, isSelected)
     local s = self.spec_flowDrive
     local motorized = self.spec_motorized
@@ -1334,6 +1413,13 @@ function FlowDriveSpec:onUpdate(dt, isActiveForInput, isActiveForInputIgnoreSele
         s.netHydraulic = false
     end
 
+    if s.hydGearActive and not s.active then
+        FlowDriveSpec.updateHydGear(self, s, motor, dt)
+        serverSync(self, s, dt)
+        FlowDriveSpec.updateDisplay(self, s, motor, dt, nil)
+        return
+    end
+
     if not s.active or (self.getIsMotorStarted ~= nil and not self:getIsMotorStarted()) then
         s.rpmCap = nil
         s.overrunMinRpm = nil
@@ -1399,19 +1485,7 @@ function FlowDriveSpec:onUpdate(dt, isActiveForInput, isActiveForInputIgnoreSele
     -- 0.3.0: hydraulic engine speed. A moving cylinder (or a running self-propelled machine) raises engine speed,
     -- held HYD_HOLD ms after the movement, then it falls back over HYD_FALL ms.
     -- 1.1.0: plus the command of a remote player (the server only sees the positions of its cylinders)
-    s.hydCommand = FlowDrive.settings.hydraulic and math.max(getHydraulicCommand(self), s.netHydraulic and 1 or 0) or 0
-    if s.hydCommand > FlowDrive.HYD_COMMAND_MIN then
-        s.hydLevel = 1
-        s.hydHold = FlowDrive.HYD_HOLD
-    elseif s.hydHold > 0 then
-        s.hydHold = s.hydHold - dt
-    else
-        s.hydLevel = math.max(0, s.hydLevel - dt / FlowDrive.HYD_FALL)
-    end
-    local hydFloor = nil
-    if s.hydLevel > 0 and s.hydRpm ~= nil then
-        hydFloor = idle + (s.hydRpm - idle) * s.hydLevel
-    end
+    local hydFloor = updateHydFloor(self, s, dt, idle)
     -- 0.4.0: machine running (mixing, threshing): working engine speed of the profile, unless a PTO
     -- already imposes its speed (Oxbo 6030: the PTO defined by the manufacturer stays in charge)
     local turnOnFloor = nil

@@ -2,6 +2,10 @@
 
 **English** · [Français](CHANGELOG.fr.md)
 
+## Unreleased
+- **Hydraulic engine speed on loaders, telehandlers and forklifts with fixed gears** (powershift, semi-powershift: Manitou MLT 841-145 PS+ and similar). Until now only CVT and hydrostatic machines raised their engine speed when a cylinder moved. These machines now use the `hst` profile value (60 % of the idle-rated range) while a cylinder moves, held 0.8 s then released over 1 s, like the other machines. It is an aid: the game has no hand throttle or brake inching to raise the engine speed while standing, and a real powershift telehandler has neither automatic throttle. Same general setting (hydraulics), same host rule in multiplayer; a cold engine is capped as usual. Combine harvesters and tractors with fixed gears are not affected.
+- New log line with the measurement key: `hydraulique : … ACTIF/repos` (floor, real engine speed, speed, gear, range).
+
 ## 1.2.0.0
 - **Fixed-gear gearboxes (powershift, semi-powershift, manual boxes used in automatic).** Automatic downshift under load. When the engine stays under heavy load below the engine speed that keeps 85 % of peak power, FlowDrive asks for the lower gear if it gives more power and leaves room before the rev limit. An upshift is refused for 4 s after this downshift (no hunting).
 - FlowDrive only acts when the game itself shifts the gears (gearbox setting on automatic, or a vehicle that cannot be shifted by hand). A player who shifts by hand is never touched.

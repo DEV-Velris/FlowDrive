@@ -2,6 +2,10 @@
 
 [English](CHANGELOG.md) · **Français**
 
+## Non publié
+- **Régime hydraulique sur les chargeuses, télescopiques et chariots à rapports fixes** (powershift, semi-powershift : Manitou MLT 841-145 PS+ et équivalents). Jusqu'ici, seules les machines CVT et hydrostatiques faisaient monter le régime quand un vérin bougeait. Ces machines prennent maintenant la valeur du profil `hst` (60 % de la plage ralenti → nominal) pendant le mouvement d'un vérin, maintenue 0,8 s puis relâchée en 1 s, comme les autres. C'est une aide : le jeu n'a ni manette de main ni inching au frein pour monter le régime à l'arrêt, et un vrai télescopique powershift n'a pas d'accélérateur automatique. Même réglage général (hydraulique), même règle de l'hôte en multijoueur ; un moteur froid reste plafonné. Les moissonneuses et les tracteurs à rapports fixes ne sont pas touchés.
+- Nouvelle ligne de log avec la touche de mesure : `hydraulique : … ACTIF/repos` (plancher, régime réel, vitesse, rapport, gamme).
+
 ## 1.2.0.0
 - **Boîtes à rapports fixes (powershift, semi-powershift, boîtes manuelles utilisées en automatique).** Rétrogradation automatique sous charge. Quand le moteur reste très chargé sous le régime qui garde 85 % de la puissance maxi, FlowDrive demande le rapport inférieur s'il donne plus de puissance et laisse de la marge avant le régime maxi. Une montée de rapport est refusée pendant 4 s après cette rétrogradation (pas de va-et-vient).
 - FlowDrive n'agit que si le jeu passe lui-même les rapports (réglage de boîte sur automatique, ou véhicule qui ne se passe pas à la main). Un joueur qui passe les rapports à la main n'est jamais touché.
