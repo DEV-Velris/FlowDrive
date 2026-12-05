@@ -145,8 +145,18 @@ function FlowDriveMenu:updateContent()
     self.optBoostMode:setTexts({FlowDrive.t("fd_boost_included"), FlowDrive.t("fd_boost_added")})
     self.optBoostMode:setState(s.boostIncluded ~= false and 1 or 2)
 
-    self.optFlow:setTexts(yesNo())
-    self.optFlow:setState(boolState(s.flowEnabled))
+    -- 1.2.1: Realistic Harvesting governs the crop flow: the switch is replaced by a fixed text
+    local flowByRhm = FlowDrive.isRealisticHarvestingActive()
+    if flowByRhm then
+        self.optFlow:setTexts({FlowDrive.t("fd_opt_flow_rhm")})
+        self.optFlow:setState(1)
+    else
+        self.optFlow:setTexts(yesNo())
+        self.optFlow:setState(boolState(s.flowEnabled))
+    end
+    if self.ttFlow ~= nil then
+        self.ttFlow:setText(FlowDrive.t(flowByRhm and "fd_opt_flow_rhm_tt" or "fd_opt_flow_tt"))
+    end
 
     -- Vehicle settings greyed out when it is not handled; crop flow only on a harvester
     local eligible = s.eligible == true
@@ -157,7 +167,7 @@ function FlowDriveMenu:updateContent()
     if self.boostButton ~= nil then
         self.boostButton:setDisabled(not eligible)
     end
-    self.optFlow:setDisabled(not eligible or s.profile ~= "harvester")
+    self.optFlow:setDisabled(not eligible or s.profile ~= "harvester" or flowByRhm)
     -- 1.2.0: fixed-gear box handled by FlowDriveGears: only the on/off choice, with a status line
     local gearOnly = not eligible and s.gearEligible == true
     if gearOnly then
@@ -274,7 +284,8 @@ function FlowDriveMenu:onClickApply()
         s.boostEnabled = stateBool(self.optBoost)
         s.boostPct = self.boostPct or s.boostPct
         s.boostIncluded = self.optBoostMode:getState() ~= 2
-        if s.profile == "harvester" then
+        -- not with Realistic Harvesting: the option then shows a fixed text, and the saved value must stay
+        if s.profile == "harvester" and not FlowDrive.isRealisticHarvestingActive() then
             s.flowEnabled = stateBool(self.optFlow)
         end
         if FlowDriveSpec.onSettingsChanged ~= nil then

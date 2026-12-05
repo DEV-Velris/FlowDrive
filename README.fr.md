@@ -52,6 +52,8 @@ Le boost est **désactivé par défaut**. Le menu affiche la puissance de la mac
 - EngineBrakeforceCompensation.
 - ValtraPackage.
 
+Pas encore testé en jeu : **Realistic Harvesting (RHM)**. Quand il est chargé, FlowDrive coupe seulement son débit auto sur les moissonneuses (RHM règle la vitesse) ; le reste reste actif.
+
 ## Contenu du dépôt
 
 | Dossier | Contenu |

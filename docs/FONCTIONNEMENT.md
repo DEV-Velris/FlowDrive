@@ -118,6 +118,7 @@ Voir [BOOST.md](BOOST.md). Il est actif en PdF, ou en transport au-dessus de 16 
 
 - **PdF éco :** `ptoMotorRpmRatio` × 0,78, comme un boîtier 540E / 1000E.
 - **Régime hydraulique :** quand un vérin bouge (sur la machine ou un outil attelé), le régime monte. Il est maintenu 0,8 s, puis redescend en 1 s.
+- **Débit auto et Realistic Harvesting (non publié) :** si `FS25_RealisticHarvesting` est chargé, FlowDrive ne régule plus la vitesse de la moissonneuse (`flowMinRatio` reste nul) : RHM la limite déjà avec `motor:setSpeedLimit` et sa propre charge (`getMotorLoadPercentage` renvoie le max entre la charge du jeu et celle de RHM). Les gammes, le régime de travail, l'hydraulique et le préchauffage restent actifs. Le réglage enregistré (`#flow`) n'est pas modifié. À mesurer en jeu : lignes de log avec `rhm=1`.
 - **Approche lente** (touche tenue) : la vitesse maxi baisse de 5 km/h par seconde, jusqu'à 1 km/h, en gardant le régime.
 - **Débit auto** (moissonneuses) : la vitesse visée baisse au-dessus de 90 % de charge moteur et remonte sous 75 %.
 - **Gamme :** le changement est refusé au-dessus de 10 km/h.

@@ -52,6 +52,8 @@ The boost is **off by default**. The menu shows the vehicle's power in the game 
 - EngineBrakeforceCompensation.
 - ValtraPackage.
 
+Not yet tested in game: **Realistic Harvesting (RHM)**. When it is loaded, FlowDrive switches off only its automatic crop flow on combines (RHM governs the speed); everything else stays on.
+
 ## Repository content
 
 | Folder | Content |

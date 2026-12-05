@@ -40,6 +40,8 @@
         <text name="fd_opt_boostMode_tt" text="Compare this power with the real spec sheet. Included: it is already the boosted power, FlowDrive lowers it outside boost. Added: it is the power without boost, the boost comes on top."/>
         <text name="fd_opt_boost_tt" text="Above 16 km/h with no lowered implement, and with the PTO. Use the “Boost: enter %” button to change the value (real tractors: 5 to 20 %)."/>
         <text name="fd_opt_flow" text="Automatic crop flow (harvesters)"/>
+        <text name="fd_opt_flow_rhm" text="Handled by Realistic Harvesting"/>
+        <text name="fd_opt_flow_rhm_tt" text="Realistic Harvesting is loaded: it governs the combine speed with its own engine load. FlowDrive's automatic crop flow is off (your setting is kept)."/>
         <text name="fd_opt_flow_tt" text="Speed drops when engine load exceeds 90 %, then rises below 75 % up to the cruise speed."/>
         <text name="fd_opt_hydraulic" text="Automatic hydraulic engine speed"/>
         <text name="fd_opt_hydraulic_tt" text="Engine speed rises when a cylinder moves (loader, boom, tipper), including telehandlers with fixed gears, or when a self-propelled machine is running."/>
@@ -113,6 +115,7 @@
         <text name="fd_msg_boostOff" text="FlowDrive: boost off"/>
         <text name="fd_msg_flowOnlyHarvester" text="FlowDrive: automatic crop flow is for harvesters only"/>
         <text name="fd_msg_flowOn" text="FlowDrive: automatic crop flow (speed follows engine load)"/>
+        <text name="fd_msg_flowRhm" text="FlowDrive: crop flow is handled by Realistic Harvesting"/>
         <text name="fd_msg_flowOff" text="FlowDrive: automatic crop flow off"/>
         <text name="fd_msg_preheat" text="FlowDrive: preheating %d s (air %d °C)"/>
         <text name="fd_msg_preheatWarning" text="Preheating: %d s"/>

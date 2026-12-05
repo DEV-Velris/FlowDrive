@@ -248,6 +248,13 @@ function FlowDrive.rule(name)
     return FlowDrive.settings[name]
 end
 
+-- 1.2.1: Realistic Harvesting (RHM) governs the speed of the combine with its own engine load and
+-- motor:setSpeedLimit. FlowDrive then leaves the automatic crop flow to it (two governors on one speed
+-- would hunt). The rest of the harvester profile stays on.
+function FlowDrive.isRealisticHarvestingActive()
+    return g_modIsLoaded ~= nil and g_modIsLoaded["FS25_RealisticHarvesting"] == true
+end
+
 FlowDrive.HST_CATEGORIES = {
     FRONTLOADERVEHICLES = true, TELELOADERVEHICLES = true, SKIDSTEERVEHICLES = true,
     WHEELLOADERVEHICLES = true, FORAGEMIXERS = true, FORKLIFTS = true
@@ -434,10 +441,13 @@ if not FlowDrive.hooksInstalled then
     local function loaded(name)
         return g_modIsLoaded ~= nil and g_modIsLoaded[name] == true
     end
-    print(string.format("[FlowDrive] mods voisins : ADS=%s CVT_Addon=%s EngineBrakeforceCompensation=%s DashboardLive=%s Courseplay=%s DynamicDrivePro=%s extendedCruiseControl=%s",
+    print(string.format("[FlowDrive] mods voisins : ADS=%s CVT_Addon=%s EngineBrakeforceCompensation=%s DashboardLive=%s Courseplay=%s DynamicDrivePro=%s extendedCruiseControl=%s RealisticHarvesting=%s",
         tostring(loaded("FS25_AdvancedDamageSystem")), tostring(loaded("FS25_CVT_Addon")),
         tostring(loaded("FS25_EngineBrakeforceCompensation")), tostring(loaded("FS25_DashboardLive")),
-        tostring(loaded("FS25_Courseplay")), tostring(loaded("FS25_DynamicDrivePro")), tostring(loaded("FS25_extendedCruiseControl"))))
+        tostring(loaded("FS25_Courseplay")), tostring(loaded("FS25_DynamicDrivePro")), tostring(loaded("FS25_extendedCruiseControl")), tostring(loaded("FS25_RealisticHarvesting"))))
+    if loaded("FS25_RealisticHarvesting") then
+        print("[FlowDrive] Realistic Harvesting est charge : le debit auto de FlowDrive est coupe sur les moissonneuses (RHM regule la vitesse)")
+    end
     if loaded("FS25_CVT_Addon") then
         print("[FlowDrive] ATTENTION : CVT Addon est charge. FlowDrive n'interviendra pas sur les vehicules ou CVT Addon est actif.")
     end

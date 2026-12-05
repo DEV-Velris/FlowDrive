@@ -3,6 +3,7 @@
 **English** · [Français](CHANGELOG.fr.md)
 
 ## Unreleased
+- **Realistic Harvesting (RHM) compatibility.** When `FS25_RealisticHarvesting` is loaded, FlowDrive switches off only its automatic crop flow on combines, because RHM governs the speed with its own engine load and `motor:setSpeedLimit` (two governors on one speed would hunt). Harvest/road ranges, working engine speed while the threshing runs, hydraulics, preheating and the rest stay on. The saved crop-flow setting is kept and comes back without RHM; the key shows a message and the menu shows "Handled by Realistic Harvesting". The log shows `rhm=1`. Not yet tested in game.
 - **Hydraulic engine speed on loaders, telehandlers and forklifts with fixed gears** (powershift, semi-powershift: Manitou MLT 841-145 PS+ and similar). Until now only CVT and hydrostatic machines raised their engine speed when a cylinder moved. These machines now use the `hst` profile value (60 % of the idle-rated range) while a cylinder moves, held 0.8 s then released over 1 s, like the other machines. It is an aid: the game has no hand throttle or brake inching to raise the engine speed while standing, and a real powershift telehandler has neither automatic throttle. Same general setting (hydraulics), same host rule in multiplayer; a cold engine is capped as usual. Combine harvesters and tractors with fixed gears are not affected.
 - New log line with the measurement key: `hydraulique : … ACTIF/repos` (floor, real engine speed, speed, gear, range).
 

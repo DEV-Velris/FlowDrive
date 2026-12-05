@@ -40,6 +40,8 @@
         <text name="fd_opt_boostMode_tt" text="Compare cette puissance à la vraie fiche. Inclus : c'est déjà celle avec boost, FlowDrive la baisse hors boost. En plus : c'est celle sans boost, le boost s'ajoute."/>
         <text name="fd_opt_boost_tt" text="Au-dessus de 16 km/h sans outil baissé, et avec la prise de force. Bouton « Boost : saisir % » pour changer le chiffre (vrais tracteurs : 5 à 20 %)."/>
         <text name="fd_opt_flow" text="Débit auto (moissonneuses)"/>
+        <text name="fd_opt_flow_rhm" text="Géré par Realistic Harvesting"/>
+        <text name="fd_opt_flow_rhm_tt" text="Realistic Harvesting est chargé : il règle la vitesse de la moissonneuse avec sa propre charge moteur. Le débit auto de FlowDrive est coupé (ton réglage est conservé)."/>
         <text name="fd_opt_flow_tt" text="La vitesse baisse si la charge moteur dépasse 90 %, puis remonte sous 75 % jusqu'à la vitesse du régulateur."/>
         <text name="fd_opt_hydraulic" text="Régime hydraulique automatique"/>
         <text name="fd_opt_hydraulic_tt" text="Le régime monte quand un vérin bouge (chargeur, bras, benne), y compris sur un télescopique à rapports fixes, ou quand une automotrice est en marche."/>
@@ -113,6 +115,7 @@
         <text name="fd_msg_boostOff" text="FlowDrive : boost coupé"/>
         <text name="fd_msg_flowOnlyHarvester" text="FlowDrive : débit auto seulement sur les moissonneuses"/>
         <text name="fd_msg_flowOn" text="FlowDrive : débit auto (la vitesse suit la charge moteur)"/>
+        <text name="fd_msg_flowRhm" text="FlowDrive : débit auto géré par Realistic Harvesting"/>
         <text name="fd_msg_flowOff" text="FlowDrive : débit auto coupé"/>
         <text name="fd_msg_preheat" text="FlowDrive : préchauffage %d s (air %d °C)"/>
         <text name="fd_msg_preheatWarning" text="Préchauffage en cours : %d s"/>

@@ -1521,7 +1521,9 @@ function FlowDriveSpec:onUpdate(dt, isActiveForInput, isActiveForInputIgnoreSele
     -- (cruise control speed, or range top speed). Applied through the minimum ratio (like inching).
     s.flowLoad = s.flowLoad + (load - s.flowLoad) * math.min(1, dt / FlowDrive.FLOW_LOAD_TIME)
     s.flowMinRatio = nil
-    if s.profile == "harvester" and s.flowEnabled and s.turnedOn and s.k ~= nil and s.k > 0 then
+    -- 1.2.1: with Realistic Harvesting the crop flow is its job (s.flowEnabled keeps the saved value)
+    if s.profile == "harvester" and s.flowEnabled and not FlowDrive.isRealisticHarvestingActive()
+        and s.turnedOn and s.k ~= nil and s.k > 0 then
         local setpoint = targetSpeed
         -- flowSpeed = top speed imposed by the control. 0.4.1: it only limits AFTER a real
         -- overload (flowLimited). Before, a setpoint change (cruise control raised or turned off) was taken
@@ -1720,7 +1722,8 @@ function FlowDriveSpec.updateDisplay(vehicle, s, motor, dt, m)
             num(s.coldCap), FlowDrive.COLD_MAX_RAMP, s.coldTest and "   ESSAI FROID" or ""))
         if s.profile == "harvester" then
             table.insert(s.displayLines, string.format("machine %s (regime travail %s)   debit auto %s   charge %s %%   vitesse visee %s km/h%s",
-                s.turnedOn and "en marche" or "arretee", num(s.turnOnRpm), s.flowEnabled and "oui" or "non",
+                s.turnedOn and "en marche" or "arretee", num(s.turnOnRpm),
+                FlowDrive.isRealisticHarvestingActive() and "coupe (RHM actif)" or (s.flowEnabled and "oui" or "non"),
                 num(s.flowLoad * 100), num(s.flowSpeed, 1), s.flowMinRatio ~= nil and " (BRIDE)" or ""))
         end
     else
@@ -1743,8 +1746,8 @@ function FlowDriveSpec.updateDisplay(vehicle, s, motor, dt, m)
             .. string.format(" prof=%s hyd=%s cmd=%s floor=%s inch=%s fuel=%s", s.profile, num(s.hydLevel, 2),
                 num(s.hydCommand, 2), num(s.extraMinRpm), num(s.inchSpeed, 1), num(s.fuelSmooth, 1))
             .. string.format(" neutre=%s lastPto=%s", tostring(safeCall(motor, "getIsInNeutral")), num(motor.lastPtoRpm))
-            .. string.format(" on=%d flow=%d fload=%s fspd=%s", s.turnedOn and 1 or 0, s.flowEnabled and 1 or 0,
-                num(s.flowLoad * 100), num(s.flowSpeed, 1))
+            .. string.format(" on=%d flow=%d rhm=%d fload=%s fspd=%s", s.turnedOn and 1 or 0, s.flowEnabled and 1 or 0,
+                FlowDrive.isRealisticHarvestingActive() and 1 or 0, num(s.flowLoad * 100), num(s.flowSpeed, 1))
             .. string.format(" eng=%s src=%s air=%s cold=%d ccap=%s reff=%s test=%d", num(s.engineTemp, 1), s.engineTempSource,
                 num(s.ambientTemp, 1), s.cold and 1 or 0, num(s.coldCap), tostring(s.rampEff), s.coldTest and 1 or 0))
     end
@@ -1855,6 +1858,11 @@ function FlowDriveSpec.actionFlow(self, actionName, inputValue, callbackState, i
     end
     if s.profile ~= "harvester" then
         notify(self, FlowDrive.t("fd_msg_flowOnlyHarvester"))
+        return
+    end
+    if FlowDrive.isRealisticHarvestingActive() then
+        -- the saved value is left alone: the crop flow comes back when Realistic Harvesting is removed
+        notify(self, FlowDrive.t("fd_msg_flowRhm"))
         return
     end
     s.flowEnabled = not s.flowEnabled
