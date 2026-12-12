@@ -131,6 +131,9 @@ function G.logDetection(vehicle, s)
         handled = "profil " .. tostring(s.profile)
     elseif s.gearEligible then
         handled = "rapports automatiques"
+        if s.hydGear then
+            handled = handled .. " + regime hydraulique (plancher " .. string.format("%.0f", s.hydRpm or 0) .. " tr/min)"
+        end
     else
         handled = "non gere (" .. tostring(s.reason) .. ")"
     end
@@ -152,7 +155,7 @@ function G.getStatusKey(vehicle, s)
     if not G.isAutomatic(motorized ~= nil and motorized.motor or nil) then
         return "fd_gear_manual"
     end
-    return "fd_gear_auto"
+    return s.hydGear and "fd_gear_autoHyd" or "fd_gear_auto"
 end
 
 ------------------------------------------------------------------------------------------

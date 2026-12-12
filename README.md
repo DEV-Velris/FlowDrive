@@ -5,7 +5,7 @@
 A mod for **Farming Simulator 25** that gives continuously variable (CVT) and hydrostatic (HST) transmissions realistic behaviour. It works on every eligible vehicle, with nothing to buy or configure.
 
 - Website and boost assistant: **https://dev-velris.github.io/FlowDrive/**
-- Version: **1.2.0.0** ([changelog](CHANGELOG.md))
+- Version: **1.3.0.0** ([changelog](CHANGELOG.md))
 - Single player and **multiplayer (experimental since 1.1)**. In multiplayer, the server computes the transmission; hydraulics, preheating and cold protection follow the host's settings. Please [report any problem](https://github.com/DEV-Velris/FlowDrive/issues/new/choose).
 - **Do not use together with CVT Addon.** Both change the same things. When CVT Addon is active on a vehicle, FlowDrive does nothing on it.
 
@@ -14,7 +14,7 @@ A mod for **Farming Simulator 25** that gives continuously variable (CVT) and hy
 | Vehicles | Features |
 |---|---|
 | Tractors (CVT) | Acceleration ramps (Auto or 1 to 4); eco engine speed; load limit; field and road ranges; engine braking adapted to the attached weight; eco PTO; engine speed memories; adjustable boost |
-| Loaders, telehandlers, self-propelled machines (HST) | Automatic hydraulic engine speed when a cylinder moves; work range; inching |
+| Loaders, telehandlers, self-propelled machines (HST) | Automatic hydraulic engine speed when a cylinder moves (also with fixed gears); work range; inching (hydrostatic boxes) |
 | Harvesters | Harvest and road ranges (harvest range automatic while threshing); automatic crop flow (speed drops when the engine is overloaded) |
 | Fixed-gear gearboxes (powershift, semi-powershift, manual boxes in automatic) | Downshift under load; upshift guard (no hunting); engine braking with the pedal released; automatic gear groups (ranges). Only when the game itself shifts: a player who shifts by hand is never touched |
 | All | Preheating on the start key in cold weather; cold engine protection; DashboardLive screens that used to read CVT Addon |
@@ -51,6 +51,8 @@ The boost is **off by default**. The menu shows the vehicle's power in the game 
 - DashboardLive.
 - EngineBrakeforceCompensation.
 - ValtraPackage.
+
+Not yet tested in game: **Realistic Harvesting (RHM)**. When it is loaded, FlowDrive switches off only its automatic crop flow on combines (RHM governs the speed); everything else stays on.
 
 ## Repository content
 
