@@ -2,6 +2,18 @@
 
 [English](CHANGELOG.md) · **Français**
 
+## Non publié
+- Nouveau : les andaineuses automotrices (catégorie `COMBINEWINDROWER`, MacDon M1240) sont gérées avec le profil moissonneuse : régime de travail quand la coupe tourne, gammes récolte et route, débit auto. Pas encore testé en jeu.
+- Correction : le préchauffage ne démarre plus le moteur quand le jeu lui-même refuserait (réservoir vide, embrayage non enfoncé). La touche de démarrage affiche alors le message du jeu, et un refus à la fin du préchauffage est noté dans le log (`prechauffage : … demarrage refuse par le jeu`).
+- Correction : réactiver le préchauffage dans le menu moteur arrêté marche dès le démarrage suivant (le premier démarrage le sautait).
+- Correction : sur les machines où elles n'ont pas d'effet (boîtes à rapports fixes, machines non gérées), les touches rampe, gamme, PdF éco, régime mémorisé et boost affichent « non disponible » au lieu d'annoncer un changement.
+- Correction : sur une machine à rapports fixes où CVT Addon est actif, FlowDrive n'agit plus du tout (rapports automatiques et régime hydraulique), comme le log l'annonçait déjà.
+- Correction : le compte à rebours du préchauffage à l'écran est traduit.
+- Correction : sur les machines CVT et hydrostatiques, la marche arrière n'est plus traitée comme « pied levé ». Le régime suit la pédale et la charge comme en marche avant, jusqu'à la vitesse maxi arrière de la machine (il était plafonné bas dans la plage). Les trois corrections de marche arrière ne sont pas encore testées en jeu.
+- Correction : la touche d'approche lente ralentit aussi la machine en marche arrière. La gamme lente (champ, travail, récolte) n'agit toujours qu'en marche avant.
+- Correction : sur les boîtes à rapports fixes, la rétrogradation sous charge en marche arrière attend la fin des 3 s pendant lesquelles le jeu la refuse après une montée, comme en marche avant.
+- Log de mesure : `sens=avant|arriere`, rapport mini donné par le jeu et rendu par FlowDrive (`gin=`, `gout=`), et une ligne `FlowDrive attend` quand le jeu bloque une rétrogradation.
+
 ## 1.3.0.0
 - **Compatibilité Realistic Harvesting (RHM).** Quand `FS25_RealisticHarvesting` est chargé, FlowDrive coupe seulement son débit auto sur les moissonneuses : RHM règle la vitesse avec sa propre charge moteur et `motor:setSpeedLimit`, et deux régulateurs sur la même vitesse oscilleraient. Les gammes récolte/route, le régime de travail quand le batteur tourne, l'hydraulique, le préchauffage et le reste restent actifs. Le réglage enregistré du débit auto est conservé et revient sans RHM ; la touche affiche un message et le menu indique « Géré par Realistic Harvesting ». Le log affiche `rhm=1`. Pas encore testé en jeu.
 - **Régime hydraulique sur les chargeuses, télescopiques et chariots à rapports fixes** (powershift, semi-powershift : Manitou MLT 841-145 PS+ et équivalents). Jusqu'ici, seules les machines CVT et hydrostatiques faisaient monter le régime quand un vérin bougeait. Ces machines prennent maintenant la valeur du profil `hst` (60 % de la plage ralenti → nominal) pendant le mouvement d'un vérin, maintenue 0,8 s puis relâchée en 1 s, comme les autres. C'est une aide : le jeu n'a ni manette de main ni inching au frein pour monter le régime à l'arrêt, et un vrai télescopique powershift n'a pas d'accélérateur automatique. Même réglage général (hydraulique), même règle de l'hôte en multijoueur ; un moteur froid reste plafonné. Les moissonneuses et les tracteurs à rapports fixes ne sont pas touchés.
