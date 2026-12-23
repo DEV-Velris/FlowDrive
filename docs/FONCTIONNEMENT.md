@@ -33,7 +33,7 @@ Là où le jeu ne passe pas par ces fonctions, FlowDrive écrit directement les 
 |---|---|---|---|---|
 | `cvt` | catégorie `TRACTOR*`, boîte non manuelle | 50 % de la plage | ×1,0 | champ, 55 % de la vitesse maxi |
 | `hst` | chargeuses, télescopiques, compactes, chariots, mélangeuses automotrices | 60 % | ×1,5 | travail, 50 % |
-| `harvester` | moissonneuses | 60 % (100 % en battage) | ×1,5 | récolte, 40 %, automatique en battage |
+| `harvester` | moissonneuses, andaineuses automotrices | 60 % (100 % en battage) | ×1,5 | récolte, 40 %, automatique en battage |
 
 Les régimes sont donnés en part de la plage ralenti → nominal. L'électrique et les locomotives restent au jeu. Les boîtes à rapports fixes ont un traitement à part (section suivante). Si CVT Addon est actif sur une machine, FlowDrive ne fait rien sur celle-ci.
 

@@ -480,6 +480,11 @@ function FlowDriveSpec.onStartKey(vehicle)
     if not vehicle.isServer and isAutoMotorStart() then
         return false
     end
+    -- the game would refuse to start (empty tank, clutch): no preheating, the game shows its own message.
+    -- In automatic motor start this call can itself start the preheating (getCanMotorRun above): then go on.
+    if vehicle.getCanMotorRun ~= nil and not vehicle:getCanMotorRun() and s.preheatTimer <= 0 then
+        return false
+    end
     if FlowDriveSpec.updatePreheatNeed(vehicle, s) then
         s.startRequested = true
         return true
@@ -623,7 +628,9 @@ function FlowDriveSpec.checkEligible(vehicle)
         return
     end
     local upperCategory = category ~= nil and string.upper(category) or nil
-    if vehicle.spec_combine ~= nil then
+    -- self-propelled windrower (MacDon M1240): no combine spec, but the same way of working
+    s.windrower = upperCategory == "COMBINEWINDROWER"
+    if vehicle.spec_combine ~= nil or s.windrower then
         -- 0.4.0: combines, forage harvesters, beet harvesters, self-propelled grape harvesters
         s.profile = "harvester"
     elseif upperCategory == nil or string.find(upperCategory, "TRACTOR", 1, true) ~= nil then
@@ -719,6 +726,22 @@ end
 -- Work detection
 ------------------------------------------------------------------------------------------
 
+local function hasTurnedOnImplement(vehicle)
+    if vehicle.getAttachedImplements == nil then
+        return false
+    end
+    for _, implement in pairs(vehicle:getAttachedImplements() or {}) do
+        local object = implement.object
+        if object ~= nil and object.getIsTurnedOn ~= nil then
+            local ok, on = pcall(object.getIsTurnedOn, object)
+            if ok and on == true then
+                return true
+            end
+        end
+    end
+    return false
+end
+
 local function hasLoweredImplement(vehicle, depth)
     if depth > 4 or vehicle.getAttachedImplements == nil then
         return false
@@ -804,15 +827,20 @@ local function scan(vehicle, s)
         s.cvtAddonLogged = true
         print(FlowDrive.logPrefix() .. " CVT Addon actif sur " .. tostring(safeCall(vehicle, "getFullName") or "?") .. " : FlowDrive n'intervient pas")
     end
+    s.cvtAddonActive = cvtAddon        -- also read by FlowDriveGears.adjust
     s.active = s.enabled and s.eligible and not cvtAddon
     -- 1.2.1: fixed-gear loader: only the hydraulic engine speed (FlowDriveSpec.updateHydGear)
-    s.hydGearActive = s.enabled and s.hydGear == true and not s.eligible
+    s.hydGearActive = s.enabled and s.hydGear == true and not s.eligible and not cvtAddon
     if s.active ~= wasActive then
         s.rpmCap = nil
         s.droopTimer = 0
     end
     -- 0.3.0: self-propelled machine running (mixing, tilling) without a PTO speed: hydraulic engine speed
     s.turnedOn = vehicle.spec_turnOnVehicle ~= nil and safeCall(vehicle, "getIsTurnedOn") == true
+    -- windrower: what cuts is the attached header
+    if s.windrower and not s.turnedOn then
+        s.turnedOn = hasTurnedOnImplement(vehicle)
+    end
     -- 1.1.0: a player who is not the server stops here: work, auto ramp and boost are computed by the server
     -- and received with the display state
     if not vehicle.isServer then
@@ -1364,8 +1392,18 @@ function FlowDriveSpec:onUpdate(dt, isActiveForInput, isActiveForInputIgnoreSele
                     s.preheatTimer = 0
                     s.preheatDone = true
                     if s.startRequested and self.startMotor ~= nil then
-                        notify(self, FlowDrive.t("fd_msg_preheatDoneStart"))
-                        pcall(self.startMotor, self)
+                        -- startMotor checks nothing: ask first, like the game's own start key (empty tank, clutch)
+                        if self.getCanMotorRun == nil or self:getCanMotorRun() then
+                            notify(self, FlowDrive.t("fd_msg_preheatDoneStart"))
+                            pcall(self.startMotor, self)
+                        else
+                            local warning = safeCall(self, "getMotorNotAllowedWarning")
+                            if warning ~= nil then
+                                notify(self, warning)
+                            end
+                            print(string.format("%s prechauffage : %s | fini, demarrage refuse par le jeu (%s)", FlowDrive.logPrefix(),
+                                tostring(safeCall(self, "getFullName") or "?"), tostring(warning)))
+                        end
                     else
                         notify(self, FlowDrive.t("fd_msg_preheatDone"))
                     end
@@ -1441,7 +1479,10 @@ function FlowDriveSpec:onUpdate(dt, isActiveForInput, isActiveForInputIgnoreSele
     local speed = safeCall(self, "getLastSpeed") or 0
     local rpm = safeCall(motor, "getLastModulatedMotorRpm") or motor.lastMotorRpm or 0
     local load = clamp(safeCall(self, "getMotorLoadPercentage") or 0, 0, 1)
-    local pedal = motor.lastAcceleratorPedal or 0
+    -- pedal and ratios are negative in reverse, also with a manual shuttle (WheelsUtil multiplies the pedal by
+    -- the direction before VehicleMotor:updateGear): the law works on absolute values
+    local pedal = math.abs(motor.lastAcceleratorPedal or 0)
+    local reverse = type(s.ratioIn) == "number" and s.ratioIn < 0
     local rated, idle = s.ratedRpm or motor.maxRpm, s.idleRpm or motor.minRpm
 
     s.loadSmooth = s.loadSmooth + (load - s.loadSmooth) * math.min(1, dt / 300)
@@ -1480,7 +1521,25 @@ function FlowDriveSpec:onUpdate(dt, isActiveForInput, isActiveForInputIgnoreSele
         end
     end
     s.targetSpeed = targetSpeed
-    local wantsMore = pedal > 0.85 and speed < targetSpeed - 1.5
+    -- Reverse: top reverse speed of the motor (m/s, read live: a reversed driving position can swap it with the
+    -- forward one), without the slow range, which does not act in reverse. s.targetSpeed keeps the forward
+    -- value: DashboardLive and the crop flow use it.
+    local wantedSpeed = targetSpeed
+    if reverse then
+        wantedSpeed = type(motor.maxBackwardSpeed) == "number" and motor.maxBackwardSpeed * 3.6 or s.vmax
+        if cruiseState ~= 0 then
+            local cruiseSpeed = safeCall(self, "getCruiseControlSpeed")
+            if type(cruiseSpeed) == "number" and cruiseSpeed > 0 then
+                wantedSpeed = math.min(wantedSpeed, cruiseSpeed)
+            end
+            -- the game has a separate cruise speed for reverse (km/h), not returned by getCruiseControlSpeed
+            local cruise = self.spec_drivable ~= nil and self.spec_drivable.cruiseControl or nil
+            if cruise ~= nil and type(cruise.speedReverse) == "number" and cruise.speedReverse > 0 then
+                wantedSpeed = math.min(wantedSpeed, cruise.speedReverse)
+            end
+        end
+    end
+    local wantsMore = pedal > 0.85 and speed < wantedSpeed - 1.5
 
     -- 0.3.0: hydraulic engine speed. A moving cylinder (or a running self-propelled machine) raises engine speed,
     -- held HYD_HOLD ms after the movement, then it falls back over HYD_FALL ms.
@@ -1630,9 +1689,9 @@ function FlowDriveSpec:onUpdate(dt, isActiveForInput, isActiveForInputIgnoreSele
         s.mode = "eco"
     end
     -- 0.1.1: never below the engine speed needed to hold the speed at the minimum allowed ratio
-    if s.work ~= "pto" and s.k ~= nil and s.k > 0 and type(s.ratioIn) == "number" and s.ratioIn > 0 then
-        local minRatio = s.ratioIn
-        if s.rangeActive == FlowDrive.RANGE_FIELD and s.fieldMinRatio ~= nil then
+    if s.work ~= "pto" and s.k ~= nil and s.k > 0 and type(s.ratioIn) == "number" and s.ratioIn ~= 0 then
+        local minRatio = math.abs(s.ratioIn)
+        if not reverse and s.rangeActive == FlowDrive.RANGE_FIELD and s.fieldMinRatio ~= nil then
             minRatio = math.max(minRatio or 0, s.fieldMinRatio)
         end
         if type(minRatio) == "number" and minRatio > 0 then
@@ -1682,7 +1741,8 @@ function FlowDriveSpec:onUpdate(dt, isActiveForInput, isActiveForInputIgnoreSele
     s.rpmCap = s.rpmCap + (target - s.rpmCap) * math.min(1, dt / tau)
 
     serverSync(self, s, dt)
-    FlowDriveSpec.updateDisplay(self, s, motor, dt, {speed = speed, rpm = rpm, pedal = pedal, gearRatio = gearRatio, ecoMin = ecoMin})
+    FlowDriveSpec.updateDisplay(self, s, motor, dt, {speed = speed, rpm = rpm, pedal = motor.lastAcceleratorPedal or 0,
+        gearRatio = gearRatio, ecoMin = ecoMin, wantedSpeed = wantedSpeed, reverse = reverse})
 end
 
 ------------------------------------------------------------------------------------------
@@ -1705,7 +1765,7 @@ function FlowDriveSpec.updateDisplay(vehicle, s, motor, dt, m)
         table.insert(s.displayLines, string.format("mode %s   regime %s / plafond %s (nominal %s, eco mini %s, couple maxi %s)",
             s.mode, num(m.rpm), num(s.rpmCap), num(s.ratedRpm), num(m.ecoMin), num(s.peakTorqueRpm)))
         table.insert(s.displayLines, string.format("vitesse %s / visee %s km/h   accel %s m/s2   charge %s %%   pedale %s",
-            num(m.speed, 1), num(s.targetSpeed, 1), num(s.accelSmooth, 2), num(s.loadSmooth * 100), num(m.pedal, 2)))
+            num(m.speed, 1), num(m.wantedSpeed, 1), num(s.accelSmooth, 2), num(s.loadSmooth * 100), num(m.pedal, 2)))
         table.insert(s.displayLines, string.format("rapport %s (mini jeu %s, mini champ %s)   k %s %s   frein moteur %s",
             num(m.gearRatio, 2), num(s.ratioIn, 2), num(s.fieldMinRatio, 1), num(s.k, 3), s.kCalibrated and "calibre" or "estime",
             num(motor.lowBrakeForceScale, 3)))
@@ -1737,7 +1797,7 @@ function FlowDriveSpec.updateDisplay(vehicle, s, motor, dt, m)
         print(FlowDrive.logPrefix() .. string.format(" %s | R%s%s %s/%s %s | mode=%s v=%s/%s a=%s rpm=%s cap=%s load=%s ped=%s ratio=%s k=%s brake=%s pw=%s",
             tostring(safeCall(vehicle, "getFullName") or "?"), tostring(s.rampEff or FlowDriveSpec.getBaseRamp(s)),
             s.ramp == FlowDrive.RAMP_AUTO and "a" or "", rangeName(s, s.range),
-            rangeName(s, s.rangeActive), s.work, s.mode, num(m.speed, 1), num(s.targetSpeed, 1),
+            rangeName(s, s.rangeActive), s.work, s.mode, num(m.speed, 1), num(m.wantedSpeed, 1),
             num(s.accelSmooth, 2), num(m.rpm), num(s.rpmCap), num(s.loadSmooth * 100), num(m.pedal, 2),
             num(m.gearRatio, 2), num(s.k, 3), num(motor.lowBrakeForceScale, 3),
             num(type(powerShare) == "number" and powerShare * 100 or nil)) .. " ovr=" .. num(s.overrunMinRpm)
@@ -1749,7 +1809,9 @@ function FlowDriveSpec.updateDisplay(vehicle, s, motor, dt, m)
             .. string.format(" on=%d flow=%d rhm=%d fload=%s fspd=%s", s.turnedOn and 1 or 0, s.flowEnabled and 1 or 0,
                 FlowDrive.isRealisticHarvestingActive() and 1 or 0, num(s.flowLoad * 100), num(s.flowSpeed, 1))
             .. string.format(" eng=%s src=%s air=%s cold=%d ccap=%s reff=%s test=%d", num(s.engineTemp, 1), s.engineTempSource,
-                num(s.ambientTemp, 1), s.cold and 1 or 0, num(s.coldCap), tostring(s.rampEff), s.coldTest and 1 or 0))
+                num(s.ambientTemp, 1), s.cold and 1 or 0, num(s.coldCap), tostring(s.rampEff), s.coldTest and 1 or 0)
+            -- gin / gout: minimum ratio given by the game / returned by FlowDrive (negative in reverse)
+            .. string.format(" sens=%s gin=%s gout=%s", m.reverse and "arriere" or "avant", num(s.ratioIn, 2), num(s.ratioOut, 2)))
     end
 end
 
@@ -1768,7 +1830,7 @@ function FlowDriveSpec:onDraw(isActiveForInput, isActiveForInputIgnoreSelection,
         setTextAlignment(RenderText.ALIGN_CENTER)
         setTextBold(true)
         setTextColor(1, 0.6, 0.1, 1)
-        renderText(0.5, 0.2, 0.022, string.format("PRECHAUFFAGE  %d s", math.ceil(preheatLeft / 1000)))
+        renderText(0.5, 0.2, 0.022, FlowDrive.tf("fd_hud_preheat", math.ceil(preheatLeft / 1000)))
         setTextBold(false)
         setTextColor(1, 1, 1, 1)
         setTextAlignment(RenderText.ALIGN_LEFT)
@@ -1904,7 +1966,6 @@ function FlowDriveSpec.onSettingsChanged(vehicle)
         return
     end
     s.rpmCap = nil
-    s.preheatDone = s.preheatDone or not FlowDrive.rule("preheat")
     scan(vehicle, s)
     FlowDriveSpec.sendSettings(vehicle)
 end
@@ -1924,9 +1985,19 @@ function FlowDriveSpec.actionToggle(self, actionName, inputValue, callbackState,
     notify(self, FlowDrive.t(s.enabled and "fd_msg_on" or "fd_msg_off"))
 end
 
+-- Ramp, range, eco PTO, memory and boost only exist on a CVT / hydrostatic machine: elsewhere (fixed gears
+-- included) the key says so instead of announcing a change that has no effect. Returns true when refused.
+local function refuseNotEligible(vehicle, s)
+    if s.eligible then
+        return false
+    end
+    notify(vehicle, FlowDrive.tf("fd_msg_notAvailable", FlowDriveSpec.getReasonText(s)))
+    return true
+end
+
 function FlowDriveSpec.actionRamp(self, actionName, inputValue, callbackState, isAnalog)
     local s = self.spec_flowDrive
-    if s == nil then
+    if s == nil or refuseNotEligible(self, s) then
         return
     end
     -- 0.8.0: auto -> 1 -> 2 -> 3 -> 4 -> auto
@@ -1942,7 +2013,7 @@ end
 
 function FlowDriveSpec.actionRange(self, actionName, inputValue, callbackState, isAnalog)
     local s = self.spec_flowDrive
-    if s == nil then
+    if s == nil or refuseNotEligible(self, s) then
         return
     end
     if not FlowDriveSpec.canChangeRange(self, s) then
@@ -2008,7 +2079,7 @@ end
 
 function FlowDriveSpec.actionPtoEco(self, actionName, inputValue, callbackState, isAnalog)
     local s = self.spec_flowDrive
-    if s == nil then
+    if s == nil or refuseNotEligible(self, s) then
         return
     end
     s.ptoEco = not s.ptoEco
@@ -2018,7 +2089,7 @@ end
 
 function FlowDriveSpec.actionMemory(self, actionName, inputValue, callbackState, isAnalog)
     local s = self.spec_flowDrive
-    if s == nil then
+    if s == nil or refuseNotEligible(self, s) then
         return
     end
     s.memory = (s.memory + 1) % 3
@@ -2032,7 +2103,7 @@ end
 
 local function adjustMemory(vehicle, delta)
     local s = vehicle.spec_flowDrive
-    if s == nil then
+    if s == nil or refuseNotEligible(vehicle, s) then
         return
     end
     if s.memory == 0 or s.memRpm[s.memory] == nil then
@@ -2056,7 +2127,7 @@ end
 
 function FlowDriveSpec.actionBoost(self, actionName, inputValue, callbackState, isAnalog)
     local s = self.spec_flowDrive
-    if s == nil then
+    if s == nil or refuseNotEligible(self, s) then
         return
     end
     s.boostEnabled = not s.boostEnabled

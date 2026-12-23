@@ -13,7 +13,7 @@
 FlowDrive = FlowDrive or {}
 FlowDrive.MOD_NAME = g_currentModName
 FlowDrive.MOD_DIR = g_currentModDirectory
-FlowDrive.VERSION = "1.3.0.0"
+FlowDrive.VERSION = "1.4.0.0"
 FlowDrive.SPEC_NAME = "flowDrive"
 
 -- Ramps: maximum acceleration (m/s2), share of engine speed rise,
@@ -308,11 +308,15 @@ function FlowDrive.hookMinMaxGearRatio(motor, superFunc, ...)
     -- 0.3.0: inching: the ratio lengthens to slow down without lowering engine speed
     if state.inchMinRatio ~= nil and minRatio > 0 and maxRatio > minRatio then
         minRatio = math.min(math.max(minRatio, state.inchMinRatio), maxRatio)
+    elseif state.inchMinRatio ~= nil and minRatio < 0 and maxRatio < minRatio then
+        -- reverse: both ratios are negative, min / max refer to their absolute values (VehicleMotor:updateGear)
+        minRatio = -math.min(math.max(-minRatio, state.inchMinRatio), -maxRatio)
     end
     -- 0.4.0: crop flow control: same principle, top speed follows engine load
     if state.flowMinRatio ~= nil and minRatio > 0 and maxRatio > minRatio then
         minRatio = math.min(math.max(minRatio, state.flowMinRatio), maxRatio)
     end
+    state.ratioOut = minRatio        -- measurement only (log)
     return minRatio, maxRatio
 end
 

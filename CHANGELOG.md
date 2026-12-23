@@ -2,6 +2,18 @@
 
 **English** · [Français](CHANGELOG.fr.md)
 
+## 1.4.0.0
+- New: self-propelled windrowers (`COMBINEWINDROWER` category, MacDon M1240) are handled with the harvester profile: working engine speed while the header runs, harvest and road ranges, automatic crop flow.
+- Fix: preheating no longer starts the engine when the game itself would refuse (empty tank, clutch not pressed). The start key then shows the game's message, and a refusal at the end of the preheating is logged (`prechauffage : … demarrage refuse par le jeu`).
+- Fix: turning preheating back on in the menu with the engine stopped works from the next start (the first start used to skip it).
+- Fix: on machines where they have no effect (fixed-gear boxes, machines not handled), the ramp, range, eco PTO, engine speed memory and boost keys now show "not available" instead of announcing a change.
+- Fix: on a fixed-gear machine where CVT Addon is active, FlowDrive no longer acts at all (automatic gears and hydraulic engine speed), as the log already said.
+- Fix: the on-screen preheating countdown is translated.
+- Fix: reverse on CVT and hydrostatic machines is no longer treated as "pedal released". The engine speed follows the pedal and the load as it does forward, up to the machine's top reverse speed (it used to be capped low in the range).
+- Fix: the inching key now slows the machine down in reverse too. The slow range (field, work, harvest) still acts forward only.
+- Fix: on fixed-gear boxes, the downshift under load in reverse waits for the 3 s during which the game refuses it after an upshift, as it does forward.
+- Measurement log: `sens=avant|arriere`, minimum ratio given by the game and returned by FlowDrive (`gin=`, `gout=`), and a `FlowDrive attend` line while the game blocks a downshift.
+
 ## 1.3.0.0
 - **Realistic Harvesting (RHM) compatibility.** When `FS25_RealisticHarvesting` is loaded, FlowDrive switches off only its automatic crop flow on combines, because RHM governs the speed with its own engine load and `motor:setSpeedLimit` (two governors on one speed would hunt). Harvest/road ranges, working engine speed while the threshing runs, hydraulics, preheating and the rest stay on. The saved crop-flow setting is kept and comes back without RHM; the key shows a message and the menu shows "Handled by Realistic Harvesting". The log shows `rhm=1`. Not yet tested in game.
 - **Hydraulic engine speed on loaders, telehandlers and forklifts with fixed gears** (powershift, semi-powershift: Manitou MLT 841-145 PS+ and similar). Until now only CVT and hydrostatic machines raised their engine speed when a cylinder moved. These machines now use the `hst` profile value (60 % of the idle-rated range) while a cylinder moves, held 0.8 s then released over 1 s, like the other machines. It is an aid: the game has no hand throttle or brake inching to raise the engine speed while standing, and a real powershift telehandler has neither automatic throttle. Same general setting (hydraulics), same host rule in multiplayer; a cold engine is capped as usual. Combine harvesters and tractors with fixed gears are not affected.

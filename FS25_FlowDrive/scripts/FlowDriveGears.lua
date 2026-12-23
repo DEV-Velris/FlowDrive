@@ -206,6 +206,11 @@ end
 -- Hook: findGearChangeTargetGearPrediction
 ------------------------------------------------------------------------------------------
 
+-- Direction for the log (currentDirection: 1 forward, -1 reverse, box with fixed gears)
+local function directionName(motor)
+    return motor ~= nil and (motor.currentDirection or 1) < 0 and "arriere" or "avant"
+end
+
 local function logShift(vehicle, s, who, fromGear, toGear, load, rpm, speed, extra)
     if not s.debug then
         return
@@ -218,9 +223,9 @@ local function logShift(vehicle, s, who, fromGear, toGear, load, rpm, speed, ext
         group = string.format(" | gamme %d/%d%s", motor.activeGearGroupIndex, #motor.gearGroups,
             entry ~= nil and entry.name ~= nil and (" (" .. tostring(entry.name) .. ")") or "")
     end
-    print(string.format("%s rapports : %s | %s %d -> %d | charge %.2f regime %.0f vitesse %.1f km/h%s%s",
+    print(string.format("%s rapports : %s | %s %d -> %d | charge %.2f regime %.0f vitesse %.1f km/h%s%s | sens=%s",
         FlowDrive.logPrefix(), tostring(vehicle.getFullName ~= nil and vehicle:getFullName() or "?"),
-        who, fromGear, toGear, load, rpm, speed, group, extra or ""))
+        who, fromGear, toGear, load, rpm, speed, group, extra or "", directionName(motor)))
 end
 
 local function logGroup(vehicle, s, fromGroup, toGroup, why, gear, load, rpm, speed, extra)
@@ -312,16 +317,17 @@ end
 
 -- The engine cancels a downshift requested under acceleration for 3 s after one of its upshifts
 -- (updateGear: allowGearChangeTimer / allowGearChangeDirection). Asking during that time only wastes the request.
+-- Same in reverse: the engine tests acceleratorPedal * currentDirection > 0; pedal is an absolute value here.
 function G.gameBlocksDownshift(motor, pedal)
     return (motor.allowGearChangeTimer or 0) > 0 and (motor.allowGearChangeDirection or 0) ~= -1
-        and pedal > 0 and (motor.currentDirection or 1) > 0
+        and pedal > 0
 end
 
 -- Returns the gear to use. Never raises: an error leaves the game's choice untouched.
 function G.adjust(motor, newGear, curGear, gears, gearSign, acceleratorPedal, dt)
     local vehicle = motor.vehicle
     local s = vehicle ~= nil and vehicle.spec_flowDrive or nil
-    if s == nil or not s.gearEligible or not s.enabled or not vehicle.isServer then
+    if s == nil or not s.gearEligible or not s.enabled or s.cvtAddonActive or not vehicle.isServer then
         return newGear
     end
     local g = s.gear
@@ -451,8 +457,18 @@ function G.adjust(motor, newGear, curGear, gears, gearSign, acceleratorPedal, dt
     end
 
     -- downshift under load
-    if cfg.gearLoad ~= false and curGear > 1 and g.highTime >= G.LOAD_HOLD and speed >= G.MIN_SPEED
-        and gears[curGear - 1] ~= nil and not G.gameBlocksDownshift(motor, pedal) then
+    local wantsDown = cfg.gearLoad ~= false and curGear > 1 and g.highTime >= G.LOAD_HOLD and speed >= G.MIN_SPEED
+        and gears[curGear - 1] ~= nil
+    if wantsDown and G.gameBlocksDownshift(motor, pedal) then
+        wantsDown = false
+        if s.debug and (g_time or 0) >= (g.blockLogAt or 0) then
+            g.blockLogAt = (g_time or 0) + G.GUARD_LOG_INTERVAL
+            print(string.format("%s rapports : %s | FlowDrive attend (retrogradation bloquee par le jeu, encore %.1f s), rapport %d | charge %.2f regime %.0f vitesse %.1f km/h | sens=%s",
+                FlowDrive.logPrefix(), tostring(vehicle.getFullName ~= nil and vehicle:getFullName() or "?"),
+                motor.allowGearChangeTimer / 1000, curGear, g.load, curRpm, speed, directionName(motor)))
+        end
+    end
+    if wantsDown then
         local candRpm = diffRpm * math.abs(gears[curGear - 1].ratio * mult)
         if candRpm <= curve.idle + curve.range * G.HEADROOM then
             local curPower = powerAt(motor, curRpm)
